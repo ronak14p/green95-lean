@@ -60,8 +60,20 @@ which re-declare the definitions so that the development can be read on its own:
    palindrome sets of given lengths (`sumsOfTwoPositive_inter_Iio_pow_subset`).
 2. The sumset bounds: `card_palSet_add_le_mul` (the trivial product bound for the sumset of the palindrome
    sets of lengths `n` and `m`) and `card_palSet_add_le_exp`, an exponential saving over the product when
-   `m <= n`, proved with a moment-generating-function (Chernoff-type) estimate for random sampling on a
-   finite product.
+   `m <= n`. Writing `d = n - m`, `L = d + 2`, `M = g ^ (2 * d + 4)`, `t = m / (2 * L) - 1`, and
+   `μ = t / M`, we embed `t` disjoint length-`L` digit-block slots into the lower/upper halves of both
+   palindromes (`blockEmb`, `halfPalSplitEquiv`), count the slots `S p q = |J_pq p q|` where `(p, q)` carries
+   the target block pair `(blockA, blockB)`, and split `palSet g n × palSet g m` into **good** pairs
+   (`S p q >= μ / 2`) and **bad** pairs (`S p q < μ / 2`):
+   - *Good pairs (block-swap fiber collisions):* swapping `(blockA, blockB)` to `(blockA', blockB')` on any
+     subset `U ⊆ J_pq p q` preserves `p + q` (`block_collision_lower`, `block_collision_upper`,
+     `evalHalfPal_blockSwap_diff`) and maps the `2 ^ |J_pq p q|` subsets injectively into the representation
+     fiber of `p + q`. Every sum represented by a good pair therefore has fiber size at least
+     `2 ^ (μ / 2) >= exp (μ / 8)`, bounding the distinct sums from good pairs by `exp (-μ / 8) * |P| * |Q|`.
+   - *Bad pairs (Chernoff-type moment estimate):* over the uniform product of the `t` independent block-pair
+     slots, the exact generating-function identity `∑ (1/2) ^ (S p q) = |P| * |Q| * (1 - 1 / (2 * M)) ^ t`
+     bounds the number of bad pairs (and hence their distinct sums) by `exp (-μ / 8) * |P| * |Q|`.
+   Combining the two parts gives `|P + Q| <= 2 * exp (-t / (8 * g ^ (2 * d + 4))) * |P| * |Q|`.
 3. Zakharov's summation over the lengths, giving the bound `X / (log X)^(1/10)` for large `X`
    (`zakharov_explicit_positive`, `green_95_zakharov`); the case where `0` counts as a palindrome
    (`zakharov_explicit_sumsOfTwo`); density zero (`green_95_hasDensity_zero`, `green_95_upperDensity_zero`,
