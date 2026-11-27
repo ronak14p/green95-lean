@@ -1,0 +1,197 @@
+--- Green95.green_95.lean (published, Lean 4.33.1)
++++ Solution.lean
+@@ -1,21 +1,26 @@
+-import FormalConjectures.GreensOpenProblems.«95»
+-import Mathlib
++module
+ 
+-/-
+-Copyright 2026 Ronak Patel (Avon Labs).
+-Released under Apache 2.0 license as described in the file LICENSE.
+-
+-Link target for the `formal_proof` attributes of
+-`Green95.green_95` and `Green95.green_95.variants.zakharov`
+-in google-deepmind/formal-conjectures (`FormalConjectures/GreensOpenProblems/95.lean`).
+-
+-WHAT THIS FILE PROVES.  The last section (`bridge_green_95`, `bridge_zakharov`) proves
+-theorems whose types are, by `type_of%`, EXACTLY the types of the upstream declarations
+-`Green95.green_95` and `Green95.green_95.variants.zakharov`; there is no retyping by hand.
+-They are derived from a complete development of Zakharov's quantitative sumset bound for
+-base-g palindromes, which lives in the non-clashing namespaces `Green95Local` and
+-`LocalDensity` and re-declares the definitions (for standalone checking); the seven
+-definition-agreement lemmas in `GreenBridge` are all `rfl`.
++public import Mathlib
++
++@[expose] public section
++
++/-!
++# Ben Green's Open Problem 95: sums of two palindromes have density zero (Zakharov)
++
++Standalone Lean 4 formalization (`import Mathlib` only) of Zakharov's quantitative bound for sums
++of two base-`g` palindromes, and of the two statements of
++`google-deepmind/formal-conjectures` (`FormalConjectures/GreensOpenProblems/95.lean`) that it
++resolves:
++
++* `Green95.green_95 : ∀ g, 2 ≤ g → ¬ 0 < (sumsOfTwo g).lowerDensity`,
++* `Green95.green_95.variants.zakharov : ∀ g, 2 ≤ g → ∃ c > 0, ∀ᶠ X : ℕ in atTop,
++  #(sumsOfTwoPositive g ∩ Set.Iio X) ≤ X / (Real.log X) ^ c`.
++
++The development proper lives in the namespaces `Green95Local` and `LocalDensity`; it re-declares
++the definitions so that it can be read on its own. The last section of the file declares the
++upstream names (`Set.partialDensity`, `Set.lowerDensity`, `Green95.IsPalindrome`, ...) with the
++same bodies as in `Challenge.lean`, proves by `rfl` that they agree with the local ones, and
++derives the two target theorems from the local development.
+ 
+ References:
+   - D. Zakharov, "Most integers are not a sum of two palindromes",
+@@ -24,14 +29,10 @@
+     three palindromes", Math. Comp. 87 (2018), 3023-3055 (arXiv:1602.06208).
+   - B. Green, "100 Open Problems", Problem 95 (2024).
+ 
+-PROVENANCE AND DISCLOSURE.  The development was produced by AI agents operated by Avon Labs
+-(a Gemini 4 "Carbon" lead with "Hydrogen" workers) and machine-checked by Lean; the mathematics
+-is Zakharov's, and the only increment over [Za24, Theorem 1] is the statement for all large
+-natural X.  An AI audit (Claude Opus 5.5) recompiled the unmodified development (Green95.lean,
+-SHA-256 851867d5eec5c05a2aff7286e489a3fcf57eb482fae961a61cbe4725db7ca0ab, 2,168 lines) and
+-checked the renaming; no human has reviewed the proof text.  Sources assembled by
+-`assemble_link_target.py` from `Green95Local.lean` (SHA-256 1277c579...0648d) and `Bridge.lean`
+-(SHA-256 7572ecd5...5e12d) with no edit to either body.
++The mathematics is Zakharov's; the only increment over [Za24, Theorem 1] is the statement for all
++large natural `X`. The development was produced by AI agents and machine-checked by Lean; no human
++has read the proof text line by line. See `README.md` and `PORT.diff` for the port from the
++Lean 4.33.1 file.
+ -/
+ 
+ set_option autoImplicit false
+@@ -227,7 +228,6 @@
+     have hsymm := halfToWord_symm x ⟨0, hn⟩
+     have hval : halfToWord x ⟨n - 1, by omega⟩ = halfToWord x ⟨0, hn⟩ := by
+       convert hsymm using 2
+-      exact Fin.ext (by simp)
+     rw [hval, halfToWord_zero hn]
+     exact x.1.2
+ 
+@@ -2189,6 +2189,59 @@
+ #print axioms Green95Local.green_95_lowerDensity_zero
+ #print axioms Green95Local.green_95
+ 
++
++/-! ## The upstream definitions and the two target theorems -/
++
++namespace Set
++
++/--
++Given a set `S` and an element `b` in an order `β`, where all intervals bounded above are finite,
++we define the partial density of `S` (relative to a set `A`) to be the proportion of elements in
++`{x ∈ A | x < b}` that lie in `S ∩ A`.
++
++This definition was inspired from https://github.com/b-mehta/unit-fractions
++-/
++@[inline]
++noncomputable abbrev partialDensity {β : Type*} [Preorder β] [LocallyFiniteOrderBot β]
++    (S : Set β) (A : Set β := Set.univ) (b : β) : ℝ :=
++  ((S ∩ A) ∩ Iio b).ncard / (A ∩ Iio b).ncard
++
++/--
++Given a set `S` in an order `β`, where all intervals bounded above are finite, we define the lower
++density of `S` (relative to a set `A`) to be the liminf of the partial densities of `S`
++(relative to `A`) for `b → ∞`.
++-/
++noncomputable def lowerDensity {β : Type*} [Preorder β] [LocallyFiniteOrderBot β]
++    (S : Set β) (A : Set β := Set.univ) : ℝ :=
++  atTop.liminf fun (b : β) ↦ S.partialDensity A b
++
++end Set
++
++namespace Green95
++
++/--
++`IsPalindrome g m` says that the base-`g` digits of `m` read the same in both directions.
++
++Since `Nat.digits g 0 = []`, the number $0$ is a palindrome. This is the convention of
++[CLB18, Section 2]. For $g \le 1$ every number is a palindrome, so only bases $g \ge 2$ are of
++interest.
++-/
++def IsPalindrome (g m : ℕ) : Prop :=
++  (Nat.digits g m).reverse = Nat.digits g m
++
++/-- `sumsOfTwo g` is the set of numbers $p + q$ with $p, q$ base-`g` palindromes ($0$ allowed). -/
++def sumsOfTwo (g : ℕ) : Set ℕ :=
++  {n | ∃ p q, IsPalindrome g p ∧ IsPalindrome g q ∧ p + q = n}
++
++/--
++`sumsOfTwoPositive g` is the set of numbers $p + q$ with $p, q$ positive base-`g` palindromes.
++This is the convention of [Za24], where palindromes are positive.
++-/
++def sumsOfTwoPositive (g : ℕ) : Set ℕ :=
++  {n | ∃ p q, 0 < p ∧ 0 < q ∧ IsPalindrome g p ∧ IsPalindrome g q ∧ p + q = n}
++
++end Green95
++
+ namespace GreenBridge
+ 
+ /-! ### Definitional agreement of the local and upstream definitions -/
+@@ -2202,39 +2255,43 @@
+ theorem partialDensity_eq (S A : Set ℕ) (b : ℕ) :
+     LocalDensity.partialDensity S A b = Set.partialDensity S A b := rfl
+ 
+-theorem upperDensity_eq (S A : Set ℕ) : LocalDensity.upperDensity S A = Set.upperDensity S A := rfl
+-
+ theorem lowerDensity_eq (S A : Set ℕ) : LocalDensity.lowerDensity S A = Set.lowerDensity S A := rfl
+ 
+-theorem hasDensity_eq (S : Set ℕ) (α : ℝ) (A : Set ℕ) :
+-    LocalDensity.HasDensity S α A = Set.HasDensity S α A := rfl
+-
+ end GreenBridge
+ 
+-/-! ### The two bridge theorems: types are *exactly* those of the upstream statements -/
++namespace Green95
++
++/--
++Are a positive proportion of positive integers a sum of two palindromes?
++
++[Gr24] adds: "Of course one must specify a base $g$ (say $g = 10$) in which one is working." We
++state the question in every base $g \ge 2$ and read "a positive proportion" as positive lower
++density. Whether $0$ counts as a palindrome does not change the density.
+ 
+-theorem bridge_green_95 : type_of% @Green95.green_95 := by
++The answer is no: Zakharov showed that the number of $n < X$ which are sums of two base-$g$
++palindromes is at most $X / \log^c X$ [Za24, Theorem 1], see `green_95.variants.zakharov`.
++-/
++theorem green_95 : ∀ g : ℕ, 2 ≤ g → ¬ 0 < (sumsOfTwo g).lowerDensity := by
+   intro g hg
+   have h := Green95Local.green_95 g hg
+   rw [GreenBridge.sumsOfTwo_eq, GreenBridge.lowerDensity_eq] at h
+   exact h
+ 
+-theorem bridge_zakharov : type_of% @Green95.green_95.variants.zakharov := by
++/--
++**Zakharov's theorem.** For every integer $g \ge 2$ there is a constant $c > 0$ such that, for all
++large $X$, the number of $n < X$ which are a sum of two positive base-$g$ palindromes is at most
++$X / \log^c X$ [Za24, Theorem 1]. We state it for integer $X$. This answers the question of
++[CLB18], who had proved an upper bound $c X$ with $c < 1$ for $g \ge 3$ [CLB18, Theorem 1.4].
++-/
++theorem green_95.variants.zakharov :
++    ∀ g : ℕ, 2 ≤ g → ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
++      ((sumsOfTwoPositive g ∩ Set.Iio X).ncard : ℝ) ≤ (X : ℝ) / Real.log X ^ c := by
+   intro g hg
+   have h := Green95Local.green_95_zakharov g hg
+   rw [GreenBridge.sumsOfTwoPositive_eq] at h
+   exact h
+ 
+-/-! ### Sanity checks: the types, spelled out with the upstream names -/
+-
+-example : ∀ g : ℕ, 2 ≤ g → ¬ 0 < (Green95.sumsOfTwo g).lowerDensity := bridge_green_95
+-
+-example : ∀ g : ℕ, 2 ≤ g → ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+-    ((Green95.sumsOfTwoPositive g ∩ Set.Iio X).ncard : ℝ) ≤ (X : ℝ) / Real.log X ^ c :=
+-  bridge_zakharov
+-
+-#check @bridge_green_95
+-#check @bridge_zakharov
++end Green95
+ 
+-#print axioms bridge_green_95
+-#print axioms bridge_zakharov
++#print axioms Green95.green_95
++#print axioms Green95.green_95.variants.zakharov

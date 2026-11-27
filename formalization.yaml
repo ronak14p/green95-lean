@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Solution.lean builds and passes Palomar's Comparator (lake comparator, three kernels) locally on Lean v4.35.0 / Mathlib v4.35.0 (pinned here).
+# Not yet run through Palomar's hosted preflight workflow.
+version: "v0.4"
+
+project:
+  name: "Ben Green's Open Problem 95: sums of two palindromes have density zero (Zakharov), in Lean 4"
+  description: >-
+    A Lean 4 / Mathlib formalization of Zakharov's theorem that, for every base g >= 2, the set of natural
+    numbers that are a sum of two base-g palindromes has lower (indeed natural) density zero; this answers
+    Problem 95 of Ben Green's list of 100 open problems in the negative. Two statements of the
+    formal-conjectures file GreensOpenProblems/95.lean are proved: Green95.green_95 (the set of sums of two
+    base-g palindromes, 0 allowed, does not have positive lower density) and Green95.green_95.variants.zakharov
+    (for every g >= 2 there is c > 0 such that, for all large X, the number of n < X that are a sum of two
+    positive base-g palindromes is at most X / (log X)^c). The development proves an explicit exponent c = 1/10
+    and the density statements for the upper, lower and natural density. The proof uses only the standard axioms
+    propext, Classical.choice and Quot.sound.
+  authors:
+    - "Ronak Patel"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ronak Patel"
+
+classification:
+  arxiv: ["math.NT", "math.CO", "cs.LO"]
+  msc2020: ["11A63", "11B83", "68V20"]
+
+sources:
+  - title: "Most integers are not a sum of two palindromes"
+    authors:
+      - "Dmitrii Zakharov"
+    id: "arXiv:2402.10808"
+    type: "paper"
+    location: "Math. Proc. Cambridge Philos. Soc. 177 (2024), no. 2, 363-366; Theorem 1"
+    relationship: "formalizes"
+    note: "Source of the whole argument: the counting bound X / (log X)^c for sums of two base-g palindromes. The only increment in this formalization is the statement for all large natural X."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Every positive integer is a sum of three palindromes"
+    authors:
+      - "Javier Cilleruelo"
+      - "Florian Luca"
+      - "Lewis Baxter"
+    id: "arXiv:1602.06208"
+    type: "paper"
+    location: "Math. Comp. 87 (2018), 3023-3055; Section 2 (convention that 0 is a palindrome)"
+    relationship: "background"
+    note: "Context of the problem and the convention for palindromes; not formalized."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "100 open problems"
+    authors:
+      - "Ben Green"
+    id: "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf"
+    type: "other"
+    location: "Problem 95"
+    relationship: "background"
+    note: "Statement of the problem."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/f606af160664c5a10952e9a957b100a1cd45bbeb/FormalConjectures/GreensOpenProblems/95.lean"
+    relationship: "builds-on"
+    note: >-
+      The definitions IsPalindrome, sumsOfTwo, sumsOfTwoPositive and the statements green_95 and
+      green_95.variants.zakharov are copied verbatim from this file (statements there are sorry); Set.partialDensity
+      and Set.lowerDensity are copied from FormalConjecturesForMathlib/Data/Set/Density.lean at the same commit.
+      That file is identical to the one at commit 9097e2f90e66d2f6244209cb1c07f7120d17ec53.
+  - id: "https://github.com/GuillaumeBAUD-coder/open-math-agents"
+    relationship: "other"
+    note: >-
+      Prior formal work, by another contributor: pull requests #3689 (green_95.variants.zakharov) and #3699
+      (green_95) were merged on 2026-11-27 (about 2:01 AM and 2:04 AM ET), before this formalization was
+      prepared. Both target statements were therefore already proved formally elsewhere; this proof was produced
+      separately, does not use those pull requests, and is not the first formal proof of these statements.
+
+status:
+  scope: >-
+    Complete: both target statements, plus the explicit bound with c = 1/10 and the density statements
+    (HasDensity 0, upperDensity = 0, lowerDensity = 0). Not formalized: the other two variants in the
+    formal-conjectures file (Cilleruelo-Luca-Baxter: every integer is a sum of three palindromes for g >= 5, and
+    the lower bound x^(1 - c / sqrt(log x)) for sums of two palindromes).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Green95.green_95"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Green95.green_95.variants.zakharov"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini 4 (lead agent and worker agents)"]
+      framework: "multi-agent pipeline"
+      tool_setup: "Lean 4.33.1 and Mathlib checkout, lake, formal-conjectures at the pinned commit (original proof files only)"
+      prompting_notes: "The Lean proof of the original (development and bridge) files was produced by this pipeline. No human wrote the proof."
+      cost:
+        hardware: "one Linux workstation"
+    - method: "agent"
+      models: ["Claude Opus 5.5 (lead editor, high effort)"]
+      framework: "Claude Code"
+      tool_setup: "Independent recompilation of the Lean 4.33.1 file, axiom enumeration, comparison of the bridge types with the formal-conjectures declarations, review of the statement against Green's list and Zakharov's paper"
+      prompting_notes: "Audit of the original 4.33.1 file only; the audited Lean file was not modified by the audit."
+    - method: "agent"
+      models: ["Claude Sonnet 5.5 (porting worker)"]
+      framework: "Claude Code"
+      tool_setup: "Port of the audited file to Lean v4.35.0 / Mathlib v4.35.0 and the module system: lake builds against the Mathlib cache, Palomar's lake comparator (Lean kernel, NanoDa, con-ron), two negative controls with an altered Challenge. The port changed: the module header, one line of one proof (a Mathlib change made `convert` close a goal that used to need a further step), and it replaced the bridge section by declarations of the upstream names with the same bodies as in Challenge.lean (see README.md, 'Port diff')."
+      prompting_notes: "The mathematics and the proof structure are unchanged."
+  spend_usd: "subscription-based usage"
+  notes: >-
+    The Lean proof (Solution.lean) is the audited development in Green95.green_95.lean (SHA-256 12f69a63...e394,
+    Lean 4.33.1), ported to the module system on Lean v4.35.0 and Mathlib v4.35.0; the port is described in README.md and PORT.diff of this repository.
+    The proof was produced by an AI pipeline and audited by AI reviewers; no human has read the Lean source line by line.
+    The responsible maintainer owns the submission and takes responsibility for the claim.
+
+fidelity:
+  divergences: >-
+    The Challenge restates both target declarations and the definitions they use verbatim from formal-conjectures
+    (commit f606af160664c5a10952e9a957b100a1cd45bbeb); only the attributes @[category ...] and @[AMS ...] are
+    omitted and the import is Mathlib instead of FormalConjecturesUtil. The statement of green_95 follows the
+    upstream reading: "a positive proportion" means positive lower density, in every base g >= 2, with 0 counted
+    as a palindrome (this does not change the density); green_95.variants.zakharov uses positive palindromes and
+    integer X, as in Zakharov's Theorem 1. In the original Lean 4.33.1 file the two bridge theorems were stated
+    with type_of% against the upstream declarations, so their types are the upstream types by construction;
+    that check was made at the formal-conjectures toolchain (Lean 4.33.1) and has not been repeated in the
+    Lean 4.35.0 world, where formal-conjectures cannot be imported (the Challenge may import only Mathlib).
+    The local copies of Set.partialDensity and Set.lowerDensity in Challenge.lean and Solution.lean have the
+    same bodies as upstream by inspection and by the comparator (which checks the Challenge and Solution
+    definitions against each other, not against formal-conjectures).
+
+review:
+  status: "agent-reviewed"
+  reviewers: ["AI audit (Claude Opus 5.5 lead editor) of the original Lean 4.33.1 file; no human review"]
+  notes: "No human has read the Lean source line by line."
+
+alignment:
+  namespace: "Green95"
+  statements:
+    - source: "Green, Problem 95; Zakharov, Theorem 1 (density zero)"
+      lean: "Green95.green_95"
+      module: "Solution"
+      status: "proved"
+      note: "Equal to the formal-conjectures declaration of the same name."
+    - source: "Zakharov, Theorem 1 (X / (log X)^c bound)"
+      lean: "Green95.green_95.variants.zakharov"
+      module: "Solution"
+      status: "proved"
+      note: "Equal to the formal-conjectures declaration of the same name."
+    - source: "Zakharov, Theorem 1 with explicit exponent 1/10"
+      lean: "Green95Local.zakharov_explicit_positive"
+      module: "Solution"
+      status: "proved"
